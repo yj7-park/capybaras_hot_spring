@@ -60,9 +60,144 @@ class _MainGameShellState extends State<MainGameShell> {
     const DragonScreen(),
   ];
 
+  Widget _buildNavigationRail(GameState gameState) {
+    final List<Map<String, dynamic>> items = [
+      {'icon': Icons.park, 'label': '숲 채집'},
+      {'icon': Icons.hot_tub, 'label': '온천'},
+      {'icon': Icons.store, 'label': '상점'},
+      {'icon': Icons.brightness_5, 'label': '드래곤'},
+    ];
+
+    return Container(
+      width: 80,
+      decoration: const BoxDecoration(
+        color: Color(0xFF3E2723),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black26,
+            blurRadius: 4,
+            offset: Offset(2, 0),
+          )
+        ],
+      ),
+      child: Column(
+        children: [
+          const SizedBox(height: 12),
+          // Capybara Host Avatar
+          const SizedBox(
+            width: 38,
+            height: 38,
+            child: AnimalWidget(type: 'capybara', size: 38, isIdle: true),
+          ),
+          const SizedBox(height: 8),
+          // RP Badge
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+            decoration: BoxDecoration(
+              color: Colors.black.withOpacity(0.3),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Column(
+              children: [
+                const Icon(Icons.star, color: Color(0xFFFFD54F), size: 14),
+                Text(
+                  '${gameState.restPoints}',
+                  style: const TextStyle(
+                    fontFamily: 'Outfit',
+                    color: Color(0xFFFFD54F),
+                    fontWeight: FontWeight.bold,
+                    fontSize: 10,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Divider(color: Colors.white10, height: 16),
+          // Navigation items
+          Expanded(
+            child: ListView.builder(
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: items.length,
+              itemBuilder: (context, index) {
+                final item = items[index];
+                final isSelected = _currentIndex == index;
+
+                return GestureDetector(
+                  onTap: () {
+                    setState(() {
+                      _currentIndex = index;
+                    });
+                  },
+                  child: Container(
+                    margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 6),
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? const Color(0xFFFFCC80).withOpacity(0.15)
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Column(
+                      children: [
+                        Icon(
+                          item['icon'] as IconData,
+                          color: isSelected ? const Color(0xFFFFCC80) : Colors.white38,
+                          size: 20,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          item['label'] as String,
+                          style: TextStyle(
+                            fontFamily: 'Outfit',
+                            color: isSelected ? const Color(0xFFFFCC80) : Colors.white38,
+                            fontSize: 10,
+                            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          // Reset Button at bottom
+          IconButton(
+            icon: const Icon(Icons.refresh, color: Colors.white38, size: 20),
+            tooltip: '게임 초기화 (Reset Game)',
+            onPressed: () {
+              _showResetDialog(context, gameState);
+            },
+          ),
+          const SizedBox(height: 12),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final gameState = Provider.of<GameState>(context);
+    final isLandscape = MediaQuery.of(context).orientation == Orientation.landscape;
+
+    if (isLandscape) {
+      return Scaffold(
+        backgroundColor: Theme.of(context).colorScheme.background,
+        body: Row(
+          children: [
+            // Left Custom Navigation Rail
+            _buildNavigationRail(gameState),
+            // Main content
+            Expanded(
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 300),
+                child: _screens[_currentIndex],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
 
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.background,

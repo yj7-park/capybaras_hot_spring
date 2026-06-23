@@ -39,9 +39,152 @@ class _ResortScreenState extends State<ResortScreen> with SingleTickerProviderSt
     super.dispose();
   }
 
+  Widget _buildVerticalGuestQueue(GameState gameState) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                '♨️ 대기 손님\n(Queue)',
+                style: TextStyle(
+                  fontFamily: 'Outfit',
+                  color: Color(0xFFFFCC80),
+                  fontWeight: FontWeight.bold,
+                  fontSize: 12,
+                ),
+              ),
+              if (_selectedGuest != null)
+                GestureDetector(
+                  onTap: () {
+                    setState(() {
+                      _selectedGuest = null;
+                    });
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.all(2),
+                    decoration: BoxDecoration(
+                      color: Colors.redAccent.withOpacity(0.2),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(Icons.clear, size: 12, color: Colors.redAccent),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const Divider(color: Colors.white10, height: 1),
+        Expanded(
+          child: gameState.guestQueue.isEmpty
+              ? const Center(
+                  child: Text(
+                    '대기 손님 없음',
+                    style: TextStyle(color: Colors.white38, fontSize: 11),
+                  ),
+                )
+              : ListView.builder(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                  itemCount: gameState.guestQueue.length,
+                  itemBuilder: (context, index) {
+                    final guest = gameState.guestQueue[index];
+                    final isSelected = _selectedGuest?.id == guest.id;
+
+                    return GestureDetector(
+                      onTap: () {
+                        setState(() {
+                          _selectedGuest = guest;
+                        });
+                      },
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        margin: const EdgeInsets.only(bottom: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? const Color(0xFFFFB74D).withOpacity(0.15)
+                              : Colors.white.withOpacity(0.04),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: isSelected
+                                ? const Color(0xFFFFB74D)
+                                : Colors.white12,
+                            width: isSelected ? 1.5 : 1,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            SizedBox(
+                              width: 28,
+                              height: 28,
+                              child: AnimalWidget(type: guest.type, size: 28, isIdle: false),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    guest.name.split(' ').first,
+                                    style: const TextStyle(
+                                      fontFamily: 'Outfit',
+                                      color: Colors.white,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Row(
+                                    children: guest.requestedIngredients.map((ing) {
+                                      return Padding(
+                                        padding: const EdgeInsets.symmetric(horizontal: 1),
+                                        child: _buildIngredientIcon(ing, size: 10),
+                                      );
+                                    }).toList(),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildHorizontalPoolsList(GameState gameState) {
+    return ListView.builder(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.all(12),
+      itemCount: gameState.pools.length,
+      itemBuilder: (context, index) {
+        final pool = gameState.pools[index];
+        final isUnlocked = (index == 0) ||
+            (index == 1 && gameState.unlockedPools >= 2) ||
+            (index == 2 && gameState.unlockedPools >= 3);
+
+        return Container(
+          width: 310,
+          margin: const EdgeInsets.only(right: 12),
+          child: !isUnlocked
+              ? _buildLockedPoolCard(index + 1)
+              : _buildPoolCard(gameState, pool),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final gameState = Provider.of<GameState>(context);
+    final isLandscape = MediaQuery.of(context).orientation == Orientation.landscape;
 
     return Container(
       decoration: const BoxDecoration(
@@ -54,35 +197,63 @@ class _ResortScreenState extends State<ResortScreen> with SingleTickerProviderSt
           ],
         ),
       ),
-      child: Column(
-        children: [
-          // 1. TOP BAR: Player Inventory HUD
-          _buildInventoryHUD(gameState),
+      child: isLandscape
+          ? Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Left column: vertical Guest waiting queue
+                Container(
+                  width: 150,
+                  decoration: BoxDecoration(
+                    color: Colors.black.withOpacity(0.15),
+                    border: const Border(
+                      right: BorderSide(color: Colors.white12, width: 1),
+                    ),
+                  ),
+                  child: _buildVerticalGuestQueue(gameState),
+                ),
+                // Right column: Inventory HUD + horizontal Pools list
+                Expanded(
+                  child: Column(
+                    children: [
+                      _buildInventoryHUD(gameState),
+                      Expanded(
+                        child: _buildHorizontalPoolsList(gameState),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            )
+          : Column(
+              children: [
+                // 1. TOP BAR: Player Inventory HUD
+                _buildInventoryHUD(gameState),
 
-          // 2. MIDDLE BAR: Guest Waiting Queue
-          _buildGuestQueueBar(gameState),
+                // 2. MIDDLE BAR: Guest Waiting Queue
+                _buildGuestQueueBar(gameState),
 
-          // 3. MAIN AREA: Hot Spring Pools
-          Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: gameState.pools.length,
-              itemBuilder: (context, index) {
-                final pool = gameState.pools[index];
-                final isUnlocked = (index == 0) ||
-                    (index == 1 && gameState.unlockedPools >= 2) ||
-                    (index == 2 && gameState.unlockedPools >= 3);
+                // 3. MAIN AREA: Hot Spring Pools
+                Expanded(
+                  child: ListView.builder(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: gameState.pools.length,
+                    itemBuilder: (context, index) {
+                      final pool = gameState.pools[index];
+                      final isUnlocked = (index == 0) ||
+                          (index == 1 && gameState.unlockedPools >= 2) ||
+                          (index == 2 && gameState.unlockedPools >= 3);
 
-                if (!isUnlocked) {
-                  return _buildLockedPoolCard(index + 1);
-                }
+                      if (!isUnlocked) {
+                        return _buildLockedPoolCard(index + 1);
+                      }
 
-                return _buildPoolCard(gameState, pool);
-              },
+                      return _buildPoolCard(gameState, pool);
+                    },
+                  ),
+                ),
+              ],
             ),
-          ),
-        ],
-      ),
     );
   }
 
@@ -269,8 +440,10 @@ class _ResortScreenState extends State<ResortScreen> with SingleTickerProviderSt
   }
 
   Widget _buildLockedPoolCard(int id) {
+    final isLandscape = MediaQuery.of(context).orientation == Orientation.landscape;
+
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: isLandscape ? const EdgeInsets.only(bottom: 0) : const EdgeInsets.only(bottom: 16),
       height: 150,
       decoration: BoxDecoration(
         color: Colors.black26,
@@ -311,11 +484,12 @@ class _ResortScreenState extends State<ResortScreen> with SingleTickerProviderSt
     final synergies = gameState.checkSynergies(pool);
     final List<String> synList = List<String>.from(synergies['synergies']);
     final double mult = synergies['multiplier'];
+    final isLandscape = MediaQuery.of(context).orientation == Orientation.landscape;
 
     final reqs = gameState.getRequiredIngredients(pool);
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: isLandscape ? const EdgeInsets.only(bottom: 0) : const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
         color: const Color(0xFF5D4037).withOpacity(0.7),
         borderRadius: BorderRadius.circular(20),
@@ -358,79 +532,81 @@ class _ResortScreenState extends State<ResortScreen> with SingleTickerProviderSt
               ),
 
             Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Pool Header
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        children: [
-                          const Icon(Icons.hot_tub, color: Color(0xFFFFCC80), size: 20),
-                          const SizedBox(width: 8),
-                          Text(
-                            pool.name,
-                            style: const TextStyle(
-                              fontFamily: 'Outfit',
-                              color: Colors.white,
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                      // Synergy Badge
-                      if (mult > 1.0)
-                        Tooltip(
-                          message: synList.join('\n'),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: Colors.purple.shade900,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: Colors.purpleAccent, width: 1.5),
-                            ),
-                            child: Text(
-                              '시너지 활성화: x${mult.toStringAsFixed(1)} 🌟',
+              padding: const EdgeInsets.all(12),
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Pool Header
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.hot_tub, color: Color(0xFFFFCC80), size: 20),
+                            const SizedBox(width: 8),
+                            Text(
+                              pool.name,
                               style: const TextStyle(
                                 fontFamily: 'Outfit',
                                 color: Colors.white,
-                                fontSize: 11,
+                                fontSize: 15,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
-                          ),
+                          ],
                         ),
+                        // Synergy Badge
+                        if (mult > 1.0)
+                          Tooltip(
+                            message: synList.join('\n'),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: Colors.purple.shade900,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: Colors.purpleAccent, width: 1.5),
+                              ),
+                              child: Text(
+                                '시너지 활성화: x${mult.toStringAsFixed(1)} 🌟',
+                                style: const TextStyle(
+                                  fontFamily: 'Outfit',
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 10),
+
+                    // Guest Slots Grid/Row
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: List.generate(pool.totalSlots, (slotIdx) {
+                        final guest = pool.slots[slotIdx];
+
+                        if (guest == null) {
+                          return _buildEmptySlot(gameState, pool, slotIdx);
+                        }
+
+                        return _buildFilledSlot(gameState, pool, guest, slotIdx);
+                      }),
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    // Ingredients & Soaking Action Panel
+                    if (pool.hasGuests) ...[
+                      const Divider(color: Colors.white10),
+                      const SizedBox(height: 6),
+                      _buildBrewingPanel(gameState, pool, reqs),
                     ],
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  // Guest Slots Grid/Row
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: List.generate(pool.totalSlots, (slotIdx) {
-                      final guest = pool.slots[slotIdx];
-
-                      if (guest == null) {
-                        return _buildEmptySlot(gameState, pool, slotIdx);
-                      }
-
-                      return _buildFilledSlot(gameState, pool, guest, slotIdx);
-                    }),
-                  ),
-
-                  const SizedBox(height: 16),
-
-                  // Ingredients & Soaking Action Panel
-                  if (pool.hasGuests) ...[
-                    const Divider(color: Colors.white10),
-                    const SizedBox(height: 8),
-                    _buildBrewingPanel(gameState, pool, reqs),
                   ],
-                ],
+                ),
               ),
             ),
           ],

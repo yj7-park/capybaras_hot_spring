@@ -69,6 +69,7 @@ class _DragonScreenState extends State<DragonScreen> {
   Widget build(BuildContext context) {
     final gameState = Provider.of<GameState>(context);
     final isAwake = gameState.isDragonAwake;
+    final isLandscape = MediaQuery.of(context).orientation == Orientation.landscape;
 
     return Container(
       decoration: const BoxDecoration(
@@ -83,27 +84,55 @@ class _DragonScreenState extends State<DragonScreen> {
       ),
       child: isAwake
           ? _buildVictoryScreen(gameState)
-          : SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  const SizedBox(height: 10),
-                  // Snoring dragon card
-                  _buildDragonCard(gameState),
+          : isLandscape
+              ? Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Left Column: Dragon Card (Fixed width or 40% of screen)
+                    Expanded(
+                      flex: 4,
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.all(12),
+                        child: _buildDragonCard(gameState),
+                      ),
+                    ),
+                    // Right Column: Elixir + Feeding Panels
+                    Expanded(
+                      flex: 6,
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          children: [
+                            _buildElixirPanel(gameState),
+                            const SizedBox(height: 12),
+                            _buildFeedingPanel(gameState),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                )
+              : SingleChildScrollView(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      const SizedBox(height: 10),
+                      // Snoring dragon card
+                      _buildDragonCard(gameState),
 
-                  const SizedBox(height: 20),
+                      const SizedBox(height: 20),
 
-                  // Elixir section
-                  _buildElixirPanel(gameState),
+                      // Elixir section
+                      _buildElixirPanel(gameState),
 
-                  const SizedBox(height: 20),
+                      const SizedBox(height: 20),
 
-                  // Feeding section
-                  _buildFeedingPanel(gameState),
-                ],
-              ),
-            ),
+                      // Feeding section
+                      _buildFeedingPanel(gameState),
+                    ],
+                  ),
+                ),
     );
   }
 

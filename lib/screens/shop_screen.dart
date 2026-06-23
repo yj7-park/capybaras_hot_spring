@@ -8,9 +8,8 @@ class ShopScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final gameState = Provider.of<GameState>(context);
-
-    // Filter upgrades into lists to make it neat
     final allUpgrades = gameState.upgrades.values.toList();
+    final isLandscape = MediaQuery.of(context).orientation == Orientation.landscape;
 
     return Container(
       decoration: const BoxDecoration(
@@ -23,78 +22,157 @@ class ShopScreen extends StatelessWidget {
           ],
         ),
       ),
-      child: Column(
-        children: [
-          // 1. Point summary banner
-          Container(
-            padding: const EdgeInsets.all(24),
-            width: double.infinity,
-            decoration: BoxDecoration(
-              color: Colors.black.withOpacity(0.3),
-              border: const Border(bottom: BorderSide(color: Colors.white10, width: 1.5)),
-            ),
-            child: Column(
+      child: isLandscape
+          ? Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  '숲속 온천 상점 (Forest Spring Shop)',
-                  style: TextStyle(
-                    fontFamily: 'Outfit',
-                    color: Colors.white70,
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
+                // Left Panel: Title & Point summary
+                Container(
+                  width: 180,
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withOpacity(0.15),
+                    border: const Border(
+                      right: BorderSide(color: Colors.white12, width: 1),
+                    ),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Text(
+                        '숲속 온천 상점',
+                        style: TextStyle(
+                          fontFamily: 'Outfit',
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        'Forest Spring Shop',
+                        style: TextStyle(
+                          fontFamily: 'Outfit',
+                          color: Colors.white38,
+                          fontSize: 10,
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      const Icon(Icons.star, color: Color(0xFFFFD54F), size: 36),
+                      const SizedBox(height: 6),
+                      Text(
+                        '${gameState.restPoints} RP',
+                        style: const TextStyle(
+                          fontFamily: 'Outfit',
+                          color: Color(0xFFFFD54F),
+                          fontSize: 24,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      const Text(
+                        '온천 손님들의 피로 회복 포인트로 다양한 시설을 업그레이드하세요!',
+                        style: TextStyle(
+                          fontFamily: 'Outfit',
+                          color: Colors.white30,
+                          fontSize: 10,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 8),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(Icons.star, color: Color(0xFFFFD54F), size: 28),
-                    const SizedBox(width: 8),
-                    Text(
-                      '${gameState.restPoints} RP',
-                      style: const TextStyle(
-                        fontFamily: 'Outfit',
-                        color: Color(0xFFFFD54F),
-                        fontSize: 32,
-                        fontWeight: FontWeight.bold,
-                        shadows: [
-                          Shadow(
-                            color: Colors.black45,
-                            blurRadius: 8,
-                            offset: Offset(2, 2),
-                          )
+                // Right Panel: 2-column Grid of Upgrades
+                Expanded(
+                  child: GridView.builder(
+                    padding: const EdgeInsets.all(16),
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 12,
+                      childAspectRatio: 2.3,
+                    ),
+                    itemCount: allUpgrades.length,
+                    itemBuilder: (context, index) {
+                      final upgrade = allUpgrades[index];
+                      return _buildUpgradeCard(context, gameState, upgrade);
+                    },
+                  ),
+                ),
+              ],
+            )
+          : Column(
+              children: [
+                // 1. Point summary banner
+                Container(
+                  padding: const EdgeInsets.all(24),
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: Colors.black.withOpacity(0.3),
+                    border: const Border(bottom: BorderSide(color: Colors.white10, width: 1.5)),
+                  ),
+                  child: Column(
+                    children: [
+                      const Text(
+                        '숲속 온천 상점 (Forest Spring Shop)',
+                        style: TextStyle(
+                          fontFamily: 'Outfit',
+                          color: Colors.white70,
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(Icons.star, color: Color(0xFFFFD54F), size: 28),
+                          const SizedBox(width: 8),
+                          Text(
+                            '${gameState.restPoints} RP',
+                            style: const TextStyle(
+                              fontFamily: 'Outfit',
+                              color: Color(0xFFFFD54F),
+                              fontSize: 32,
+                              fontWeight: FontWeight.bold,
+                              shadows: [
+                                Shadow(
+                                  color: Colors.black45,
+                                  blurRadius: 8,
+                                  offset: Offset(2, 2),
+                                )
+                              ],
+                            ),
+                          ),
                         ],
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  '동물 손님들을 만족시키고 모은 휴식 포인트로 시설을 강화하세요!',
-                  style: TextStyle(
-                    fontFamily: 'Outfit',
-                    color: Colors.white38,
-                    fontSize: 12,
+                      const SizedBox(height: 6),
+                      const Text(
+                        '동물 손님들을 만족시키고 모은 휴식 포인트로 시설을 강화하세요!',
+                        style: TextStyle(
+                          fontFamily: 'Outfit',
+                          color: Colors.white38,
+                          fontSize: 12,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
                   ),
-                  textAlign: TextAlign.center,
+                ),
+                // 2. Upgrades list
+                Expanded(
+                  child: ListView.builder(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: allUpgrades.length,
+                    itemBuilder: (context, index) {
+                      final upgrade = allUpgrades[index];
+                      return _buildUpgradeCard(context, gameState, upgrade);
+                    },
+                  ),
                 ),
               ],
             ),
-          ),
-
-          // 2. Upgrades list
-          Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: allUpgrades.length,
-              itemBuilder: (context, index) {
-                final upgrade = allUpgrades[index];
-                return _buildUpgradeCard(context, gameState, upgrade);
-              },
-            ),
-          ),
-        ],
-      ),
     );
   }
 

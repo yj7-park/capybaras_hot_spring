@@ -227,9 +227,9 @@ class _ForestScreenState extends State<ForestScreen> {
 
               // Top HUD - Inventory & Status
               Positioned(
-                top: 16,
-                left: 16,
-                right: 16,
+                top: MediaQuery.of(context).orientation == Orientation.landscape ? 8 : 16,
+                left: MediaQuery.of(context).orientation == Orientation.landscape ? 8 : 16,
+                right: MediaQuery.of(context).orientation == Orientation.landscape ? 8 : 16,
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
