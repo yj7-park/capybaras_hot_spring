@@ -83,16 +83,10 @@ class ShopScreen extends StatelessWidget {
                     ],
                   ),
                 ),
-                // Right Panel: 2-column Grid of Upgrades
+                // Right Panel: 1-column List of Upgrades (Scrollable)
                 Expanded(
-                  child: GridView.builder(
+                  child: ListView.builder(
                     padding: const EdgeInsets.all(16),
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      crossAxisSpacing: 12,
-                      mainAxisSpacing: 12,
-                      childAspectRatio: 2.3,
-                    ),
                     itemCount: allUpgrades.length,
                     itemBuilder: (context, index) {
                       final upgrade = allUpgrades[index];

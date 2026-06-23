@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'state/game_state.dart';
 import 'screens/forest_screen.dart';
@@ -52,6 +53,7 @@ class MainGameShell extends StatefulWidget {
 
 class _MainGameShellState extends State<MainGameShell> {
   int _currentIndex = 1; // Start on Resort screen by default
+  FocusNode? _focusNode;
 
   final List<Widget> _screens = [
     const ForestScreen(),
@@ -59,6 +61,24 @@ class _MainGameShellState extends State<MainGameShell> {
     const ShopScreen(),
     const DragonScreen(),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    final tabParam = Uri.base.queryParameters['tab'];
+    if (tabParam != null) {
+      final parsed = int.tryParse(tabParam);
+      if (parsed != null && parsed >= 0 && parsed < _screens.length) {
+        _currentIndex = parsed;
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _focusNode?.dispose();
+    super.dispose();
+  }
 
   Widget _buildNavigationRail(GameState gameState) {
     final List<Map<String, dynamic>> items = [
@@ -181,20 +201,39 @@ class _MainGameShellState extends State<MainGameShell> {
     final isLandscape = MediaQuery.of(context).orientation == Orientation.landscape;
 
     if (isLandscape) {
-      return Scaffold(
-        backgroundColor: Theme.of(context).colorScheme.background,
-        body: Row(
-          children: [
-            // Left Custom Navigation Rail
-            _buildNavigationRail(gameState),
-            // Main content
-            Expanded(
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 300),
-                child: _screens[_currentIndex],
+      _focusNode ??= FocusNode()..requestFocus();
+      return KeyboardListener(
+        focusNode: _focusNode!,
+        autofocus: true,
+        onKeyEvent: (event) {
+          if (event is KeyDownEvent) {
+            final key = event.logicalKey;
+            if (key == LogicalKeyboardKey.digit1) {
+              setState(() => _currentIndex = 0);
+            } else if (key == LogicalKeyboardKey.digit2) {
+              setState(() => _currentIndex = 1);
+            } else if (key == LogicalKeyboardKey.digit3) {
+              setState(() => _currentIndex = 2);
+            } else if (key == LogicalKeyboardKey.digit4) {
+              setState(() => _currentIndex = 3);
+            }
+          }
+        },
+        child: Scaffold(
+          backgroundColor: Theme.of(context).colorScheme.background,
+          body: Row(
+            children: [
+              // Left Custom Navigation Rail
+              _buildNavigationRail(gameState),
+              // Main content
+              Expanded(
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 300),
+                  child: _screens[_currentIndex],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       );
     }

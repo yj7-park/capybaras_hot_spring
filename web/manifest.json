@@ -1,12 +1,12 @@
 {
-    "name": "capybaras_hot_spring",
-    "short_name": "capybaras_hot_spring",
+    "name": "카피바라의 온천 배달 (Capybara's Hot Spring Delivery)",
+    "short_name": "카피바라 온천",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "background_color": "#3E2723",
+    "theme_color": "#3E2723",
+    "description": "느긋한 카피바라와 함께하는 숲속 온천 경영 시뮬레이션 게임",
+    "orientation": "landscape",
     "prefer_related_applications": false,
     "icons": [
         {
