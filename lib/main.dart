@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'dart:math' as math;
 import 'state/game_state.dart';
 import 'screens/forest_screen.dart';
 import 'screens/resort_screen.dart';
@@ -8,7 +9,12 @@ import 'screens/shop_screen.dart';
 import 'screens/dragon_screen.dart';
 import 'widgets/animal_painter.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await SystemChrome.setPreferredOrientations([
+    DeviceOrientation.landscapeLeft,
+    DeviceOrientation.landscapeRight,
+  ]);
   runApp(
     ChangeNotifierProvider(
       create: (context) => GameState(),
@@ -39,6 +45,9 @@ class CapybaraHotSpringApp extends StatelessWidget {
           bodyMedium: TextStyle(fontFamily: 'Outfit', color: Colors.white70),
         ),
       ),
+      builder: (context, child) {
+        return LandscapeOrientationWrapper(child: child!);
+      },
       home: const MainGameShell(),
     );
   }
@@ -404,6 +413,108 @@ class _MainGameShellState extends State<MainGameShell> {
           ],
         );
       },
+    );
+  }
+}
+
+class LandscapeOrientationWrapper extends StatelessWidget {
+  final Widget child;
+  const LandscapeOrientationWrapper({Key? key, required this.child}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final double width = constraints.maxWidth;
+        final double height = constraints.maxHeight;
+
+        // If height > width on small screen, it means portrait mode on mobile
+        if (height > width && width < 600) {
+          return const RotationWarningScreen();
+        }
+        return child;
+      },
+    );
+  }
+}
+
+class RotationWarningScreen extends StatefulWidget {
+  const RotationWarningScreen({Key? key}) : super(key: key);
+
+  @override
+  State<RotationWarningScreen> createState() => _RotationWarningScreenState();
+}
+
+class _RotationWarningScreenState extends State<RotationWarningScreen>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 2),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFF271A15), // Deep dark brown earth tone
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 32.0),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              AnimatedBuilder(
+                animation: _controller,
+                builder: (context, child) {
+                  double val = math.sin(_controller.value * 2 * math.pi) * 0.125 + 0.125;
+                  return Transform.rotate(
+                    angle: val * 2 * math.pi,
+                    child: const Icon(
+                      Icons.screen_rotation_rounded,
+                      size: 72,
+                      color: Color(0xFFFFCC80), // Cozy amber
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 24),
+              const Text(
+                "화면을 가로로 돌려주세요! ♨️",
+                style: TextStyle(
+                  fontFamily: 'Outfit',
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                  letterSpacing: 1.2,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                "카피바라의 온천 배달은 가로 모드에 최적화되어 있습니다.\n스마트폰 화면 자동 회전을 켠 뒤 가로로 눕혀 주세요.",
+                style: TextStyle(
+                  fontFamily: 'Outfit',
+                  fontSize: 13,
+                  color: Colors.white60,
+                  height: 1.5,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
